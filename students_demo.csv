@@ -1,0 +1,11 @@
+student_id,student_name,attendance,subjects,parent_email,student_email
+MCA101,Rahul,68,"DBMS, Java",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA102,Ananya,84,"OS, CN",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA103,Karthik,71,"Python, ML",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA104,Sneha,91,"AI, Cloud",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA105,Vikram,62,"DBMS, OS",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA106,Divya,79,"Java, CN",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA107,Rohan,73,"ML, Stats",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA108,Meera,88,"Cloud, Security",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA109,Arjun,65,"Java, Python",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA110,Pooja,82,"DBMS, AI",251fd01019@gmail.com,Geethasasidharj@gmail.com

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VFSTR MCA — Attendance Monitoring & Alert Portal</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #18223f;
+      --text: #eef2ff;
+      --muted: #9fb0d9;
+      --accent: #4f7cff;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #1a2854, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      padding: 18px 28px; border-bottom: 1px solid var(--border); background: rgba(11,16,32,0.75);
+      backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 700; background: linear-gradient(135deg, var(--accent), #7c3aed);
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.safe { color: #86efac; border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.12); }
+    main { max-width: 1180px; margin: 26px auto; padding: 0 20px 48px; display: grid; gap: 20px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.28);
+    }
+    .grid-config { display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 10px; align-items: end; }
+    @media (max-width: 820px) { .grid-config { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 14px;
+    }
+    button {
+      padding: 10px 16px; border-radius: 10px; border: 0; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: white; transition: transform .08s ease, opacity .15s ease;
+    }
+    button:hover { opacity: 0.94; }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    button.success { background: #16a34a; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .dropzone {
+      border: 2px dashed rgba(79,124,255,0.45); border-radius: 14px; padding: 26px; text-align: center;
+      background: rgba(79,124,255,0.06); cursor: pointer;
+    }
+    .dropzone.drag { background: rgba(79,124,255,0.16); border-color: #93c5fd; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .kpi .num { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .pill.ok { background: rgba(34,197,94,0.16); color: #86efac; }
+    .pill.risk { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .pill.wait { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">MCA</div>
+      <div>
+        <div style="font-weight:700;font-size:16px;">Welcome, Geetha — Staff Attendance Portal</div>
+        <div style="font-size:12px;color:var(--muted);">Vignan's Foundation for Science, Technology & Research · n8n Automation Demo</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge safe" id="modeBadge">Safe Demo Mode: ON</span>
+      <span class="badge" id="quotaBadge">0 AI Credits Used</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="grid-config">
+        <div>
+          <label for="webhookUrl">n8n Production Webhook URL</label>
+          <input id="webhookUrl" type="url" placeholder="https://student-vu-automation-lab.app.n8n.cloud/webhook/..." />
+        </div>
+        <div>
+          <label for="threshold">Threshold (%)</label>
+          <input id="threshold" type="number" value="75" min="1" max="100" onchange="render()" />
+        </div>
+        <button class="secondary" onclick="saveConfig()">Save URL</button>
+        <button class="secondary" onclick="loadSampleCSV()">Load 10-Student Demo</button>
+      </div>
+      <div class="note">
+        Safe Demo routing uses your test addresses (<code>251fd01019@gmail.com</code> & <code>Geethasasidharj@gmail.com</code>) unless you uncheck Safe Demo Mode.
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size:16px;font-weight:600;">Drop Attendance CSV, PDF, or Word (.docx) here to preview</div>
+        <div class="note">CSV parses locally with 0 AI credits. After dropping, click <strong>Run Attendance Check</strong> to automatically find everyone below threshold and send emails.</div>
+        <input id="fileInput" type="file" accept=".csv,.pdf,.docx" hidden onchange="handleFile(this.files[0])" />
+      </div>
+      <div id="fileStatus" class="note">No file uploaded yet.</div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><div style="color:var(--muted);font-size:12px;">Total Students</div><div class="num" id="kpiTotal">0</div></div>
+      <div class="kpi"><div style="color:var(--muted);font-size:12px;">Below Threshold</div><div class="num" id="kpiRisk" style="color:#fca5a5;">0</div></div>
+      <div class="kpi"><div style="color:var(--muted);font-size:12px;">Safe (≥ Threshold)</div><div class="num" id="kpiOk" style="color:#86efac;">0</div></div>
+      <div class="kpi"><div style="color:var(--muted);font-size:12px;">Alerts Sent</div><div class="num" id="kpiSent" style="color:#93c5fd;">0</div></div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="success" id="runBtn" onclick="runAttendanceCheck()">Run Attendance Check (Below Threshold)</button>
+          <button class="secondary" onclick="resetSentFlags()">Reset Duplicate Guard</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="statusFilter" onchange="render()" style="width:auto;padding:8px 10px;">
+            <option value="ALL">Status: All</option>
+            <option value="Sent">Status: Sent</option>
+            <option value="Failed">Status: Failed</option>
+            <option value="RISK">Status: Pending / Below Threshold</option>
+            <option value="Safe">Status: Safe</option>
+          </select>
+          <select id="attFilter" onchange="render()" style="width:auto;padding:8px 10px;">
+            <option value="ALL">Attendance: All</option>
+            <option value="BELOW_THRESHOLD">Below Threshold</option>
+            <option value="ABOVE_THRESHOLD">Safe (≥ Threshold)</option>
+            <option value="LT_65">Under 65%</option>
+            <option value="65_74">65% – 74%</option>
+          </select>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="safeMode" checked style="width:auto;" onchange="updateBadge()" />
+            <span>Safe Demo Mode</span>
+          </label>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Attendance</th><th>Subjects</th><th>Parent Email</th><th>Student Email</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLE_CSV = `student_id,student_name,attendance,subjects,parent_email,student_email
+MCA101,Rahul,68,"DBMS, Java",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA102,Ananya,84,"OS, CN",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA103,Karthik,71,"Python, ML",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA104,Sneha,91,"AI, Cloud",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA105,Vikram,62,"DBMS, OS",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA106,Divya,79,"Java, CN",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA107,Rohan,73,"ML, Stats",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA108,Meera,88,"Cloud, Security",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA109,Arjun,65,"Java, Python",251fd01019@gmail.com,Geethasasidharj@gmail.com
+MCA110,Pooja,82,"DBMS, AI",251fd01019@gmail.com,Geethasasidharj@gmail.com`;
+
+    let students = [];
+    const sentKeys = new Set();
+
+    function saveConfig() {
+      const val = document.getElementById('webhookUrl').value.trim();
+      localStorage.setItem('n8n_webhook_url', val);
+      document.getElementById('fileStatus').textContent = val ? 'Webhook URL saved.' : 'Enter a valid webhook URL first.';
+    }
+
+    function updateBadge() {
+      const safe = document.getElementById('safeMode').checked;
+      const b = document.getElementById('modeBadge');
+      b.textContent = `Safe Demo Mode: ${safe ? 'ON' : 'OFF'}`;
+      b.className = `badge ${safe ? 'safe' : ''}`;
+    }
+
+    function loadSampleCSV() {
+      parseCSV(SAMPLE_CSV);
+      document.getElementById('fileStatus').textContent = 'Loaded 10-student demo CSV (0 AI credits). Click "Run Attendance Check" to send alerts.';
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const name = file.name.toLowerCase();
+      if (name.endsWith('.csv')) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          parseCSV(e.target.result);
+          document.getElementById('fileStatus').textContent =
+            `Preview ready: ${file.name} (${students.length} students, 0 AI credits). Click "Run Attendance Check" to send alerts.`;
+        };
+        reader.readAsText(file);
+      } else {
+        document.getElementById('fileStatus').textContent =
+          `Selected ${file.name}. Export as CSV for automatic zero-credit parsing; PDF/DOCX are shown as preview-only to protect your AI credits.`;
+      }
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return;
+      const headers = splitCSVLine(lines[0]);
+      students = lines.slice(1).map(line => {
+        const vals = splitCSVLine(line);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = (vals[i] || '').trim(); });
+        obj.attendance = Number(obj.attendance) || 0;
+        obj._status = 'Pending';
+        return obj;
+      });
+      render();
+    }
+
+    function render() {
+      const threshold = Number(document.getElementById('threshold').value || 75);
+      const statusFilter = document.getElementById('statusFilter').value;
+      const attFilter = document.getElementById('attFilter').value;
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+
+      let risk = 0, ok = 0, sent = 0, shown = 0;
+      students.forEach(s => {
+        const below = s.attendance < threshold;
+        if (below) risk++; else ok++;
+        if (s._status === 'Sent') sent++;
+
+        const displayStatus = s._status === 'Pending' && !below ? 'Safe' : s._status;
+        if (statusFilter === 'Sent' && s._status !== 'Sent') return;
+        if (statusFilter === 'Failed' && s._status !== 'Failed') return;
+        if (statusFilter === 'RISK' && !(below && s._status !== 'Sent')) return;
+        if (statusFilter === 'Safe' && displayStatus !== 'Safe') return;
+
+        if (attFilter === 'BELOW_THRESHOLD' && !below) return;
+        if (attFilter === 'ABOVE_THRESHOLD' && below) return;
+        if (attFilter === 'LT_65' && !(s.attendance < 65)) return;
+        if (attFilter === '65_74' && !(s.attendance >= 65 && s.attendance < 75)) return;
+
+        shown++;
+        const pillClass = s._status === 'Sent' ? 'ok' : s._status === 'Failed' ? 'risk' : below ? 'wait' : 'ok';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.student_id || ''}</td>
+          <td>${s.student_name || ''}</td>
+          <td>${s.attendance}%</td>
+          <td>${s.subjects || ''}</td>
+          <td>${s.parent_email || ''}</td>
+          <td>${s.student_email || ''}</td>
+          <td><span class="pill ${pillClass}">${displayStatus}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (shown === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No students match the selected filters.</td></tr>`;
+      }
+
+      document.getElementById('kpiTotal').textContent = students.length;
+      document.getElementById('kpiRisk').textContent = risk;
+      document.getElementById('kpiOk').textContent = ok;
+      document.getElementById('kpiSent').textContent = sent;
+    }
+
+    async function sendStudent(student, force = false) {
+      const url = document.getElementById('webhookUrl').value.trim();
+      if (!url) {
+        document.getElementById('fileStatus').textContent = 'Paste your n8n Production Webhook URL first.';
+        return;
+      }
+      const key = `${student.student_id}_${new Date().toISOString().slice(0, 10)}`;
+      if (!force && sentKeys.has(key)) return;
+
+      student._status = 'Sending...';
+      render();
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            student_id: student.student_id,
+            student_name: student.student_name,
+            attendance: student.attendance,
+            subjects: student.subjects,
+            parent_email: student.parent_email,
+            student_email: student.student_email
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        sentKeys.add(key);
+        student._status = 'Sent';
+      } catch (err) {
+        student._status = 'Failed';
+        console.error(err);
+      }
+      render();
+    }
+
+    async function runAttendanceCheck() {
+      const threshold = Number(document.getElementById('threshold').value || 75);
+      const url = document.getElementById('webhookUrl').value.trim();
+      if (!url) {
+        document.getElementById('fileStatus').textContent = 'Paste your n8n Production Webhook URL first.';
+        return;
+      }
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      const targets = students.filter(s => s.attendance < threshold);
+      document.getElementById('fileStatus').textContent = `Running automatic check for ${targets.length} students below ${threshold}%...`;
+
+      for (const s of targets) {
+        await sendStudent(s);
+        await new Promise(r => setTimeout(r, 400));
+      }
+
+      document.getElementById('fileStatus').textContent = `Completed check. Filter by Status: Sent or Status: Failed to review results.`;
+      btn.disabled = false;
+    }
+
+    function resetSentFlags() {
+      sentKeys.clear();
+      students.forEach(s => { s._status = 'Pending'; });
+      render();
+    }
+
+    const dz = document.getElementById('dropzone');
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    const saved = localStorage.getItem('n8n_webhook_url');
+    if (saved) document.getElementById('webhookUrl').value = saved;
+    loadSampleCSV();
+  </script>
+</body>
+</html>
